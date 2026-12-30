@@ -1,0 +1,29 @@
+<!doctype html><html lang=ko><meta charset=utf-8><title>Orbit · 기존 씬 연동 예제</title><style>
+body{margin:0;background:#11161b;color:#fff;font:14px system-ui}
+main{height:100dvh;display:grid;grid-template-rows:66px 1fr 72px}
+header,footer{display:flex;align-items:center;gap:12px;padding:0 24px}header{border-bottom:1px solid #333b42}b{font-size:17px}span{color:#acb8bc}button,a{border:1px solid #444b51;background:#222a31;color:white;padding:9px 16px;border-radius:7px;cursor:pointer;text-decoration:none;font:inherit}
+#orbit{margin-left:auto;color:#11332d;background:#60e6c2;font-weight:bold}canvas{width:100%;height:100%;min-height:0}footer{border-top:1px solid #333b42}footer span{margin-left:auto}
+</style><main><header><b>기본 박스</b><span>기존 씬 예제</span><button id=orbit>◉　Orbit 카메라</button></header><canvas id=view></canvas><footer><button id=a>전경</button><button id=b>정면</button><button id=c>위에서 보기</button><span>원래 구도를 선택한 후 Orbit 카메라를 열어보세요.</span></footer></main>
+<script src="lib.js"></script><script src="scene.js"></script><script src="cpu.js"></script><script src="OrbitCamera.js"></script>
+<script>
+const view=document.getElementById('view'),scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,.01,1000)
+const renderer=view.getContext('webgl2',{antialias:true})?new T.WebGLRenderer({canvas:view,antialias:true}):software(view)
+const grid={visible:false},floor=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:0x777b7f}))
+floor.rotation.x=-Math.PI/2
+scene.background=new T.Color(0x515d6a)
+scene.add(floor,new T.HemisphereLight(0xffffff,0xc8cbd0,1.6))
+const light=new T.DirectionalLight(0xffffff,1.5);light.position.set(4,9,4);scene.add(light)
+const sim=buildSimulation(T,scene)
+let target,route=0
+function draw(index){
+route=index
+let c=index===2?{p:[0,7,.02],t:[0,1,0],f:36}:sim.shots[index?1:0].c
+target=new T.Vector3(...c.t);camera.position.fromArray(c.p);camera.lookAt(target);camera.aspect=view.clientWidth/view.clientHeight;camera.fov=c.f;camera.updateProjectionMatrix()
+
+renderer.setSize(view.clientWidth,view.clientHeight,false);renderer.render(scene,camera)
+}
+;['a','b','c'].forEach((id,i)=>document.getElementById(id).onclick=()=>draw(i))
+draw(0)
+const orbit=OrbitCamera.attach({scene,camera,renderer,button:document.getElementById('orbit'),name:'기본 박스',target:()=>target,bounds:sim.bounds,onEnter(){return route},onExit:draw})
+window.onresize=()=>{if(!orbit.active)draw(route)}
+</script></html>
